@@ -180,11 +180,17 @@ if uploaded and st.button("Process invoices", type="primary"):
     progress = st.progress(0.0, text="Starting...")
 
     files = ((f.name, f.getvalue()) for f in uploaded)
+    models: set[str] = set()
     for done, result in enumerate(process_invoices(files, extractor, interval), start=1):
         results.append(result)
+        used = extractor.last_model  # the main model, or the fallback when overloaded
+        if result.ok and used:
+            models.add(used)
         render_result(result)
         progress.progress(done / len(uploaded), text=f"Processed {done} of {len(uploaded)}")
     progress.empty()
+    if models:
+        st.caption(f"Extracted with {', '.join(sorted(models))}.")
 
     master = line_items_frame(results)
     st.divider()
