@@ -82,8 +82,9 @@ class GeminiInvoiceExtractor:
 
 # ---- Deterministic printed-totals reader: no model, no API key -----------------------------
 # Label rules for the printed page of German, English and French e-invoices. They are the
-# rules of the FLUX benchmark (github.com/insan-sll/flux-port, scripts/benchmark_zugferd.py),
-# written against the ZUGFeRD corpus, so expect misses on other layouts.
+# rules of the FLUX benchmark (insan-sll/autonomous-contract-auditor,
+# benchmarks/scripts/benchmark_zugferd.py), written against the ZUGFeRD corpus, so expect
+# misses on other layouts.
 
 _AMT = r"(-?\s?\d{1,3}(?:[.,\s]\d{3})*(?:[.,]\d{1,4})|-?\d+(?:[.,]\d{1,4})?)"
 _LABELS = {

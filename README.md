@@ -23,7 +23,7 @@ German and French e-invoices in the ZUGFeRD / Factur-X format are hybrid PDFs: t
 
 `invoice_pipeline/reconciliation.py` finds the attachment with `pypdf`, reads five header fields from the XML (`invoice_id`, `currency`, `tax_basis_total`, `tax_total`, `grand_total`) and compares them field by field with the printed page. It also checks `abs(net + tax - gross) <= 0.02` on both sides. Any difference goes into `XmlCrossCheck.discrepancies`, worded for a person.
 
-- **No API key:** `read_printed_totals` in `extraction.py` reads the printed fields with fixed label rules (German, English, French). The Streamlit app's first section runs this on five presets in one click. These are the rules from the [FLUX benchmark](https://github.com/insan-sll/flux-port/blob/main/BENCHMARKS.md).
+- **No API key:** `read_printed_totals` in `extraction.py` reads the printed fields with fixed label rules (German, English, French). The Streamlit app's first section runs this on five presets in one click. These are the rules from the [FLUX benchmark](https://github.com/insan-sll/autonomous-contract-auditor/blob/main/benchmarks/BENCHMARKS.md).
 - **With the model:** when an uploaded invoice carries XML, the pipeline also checks the model's invoice number, currency and net total against it (`InvoiceResult.xml_check`). The model schema has no tax total or grand total, so those two are not compared there.
 
 Presets in `samples/zugferd/`, taken unchanged from [ZUGFeRD/corpus](https://github.com/ZUGFeRD/corpus) (Apache License 2.0, commit `02d4b56`; licence copied as `samples/zugferd/LICENSE-ZUGFeRD-corpus.txt`):
