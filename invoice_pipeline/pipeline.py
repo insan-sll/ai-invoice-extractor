@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import time
+import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 
 import pandas as pd
 
 from invoice_pipeline.extraction import ExtractionError, InvoiceExtractor
-from invoice_pipeline.reconciliation import ReconciliationIssue, reconcile
-from invoice_pipeline.schemas import InvoiceData
+from invoice_pipeline.reconciliation import (
+    MODEL_FIELDS,
+    ReconciliationIssue,
+    cross_check,
+    embedded_xml,
+    header_totals,
+    reconcile,
+)
+from invoice_pipeline.schemas import InvoiceData, XmlCrossCheck
 
 LINE_ITEM_COLUMNS = [
     "source_file",
@@ -32,6 +40,8 @@ class InvoiceResult:
     invoice: InvoiceData | None = None
     issues: tuple[ReconciliationIssue, ...] = ()
     error: str | None = None
+    # Set when the PDF is a hybrid e-invoice (ZUGFeRD / Factur-X) with embedded XML.
+    xml_check: XmlCrossCheck | None = None
 
     @property
     def ok(self) -> bool:
@@ -62,7 +72,16 @@ def process_invoices(
         except ExtractionError as exc:
             yield InvoiceResult(source_file=name, error=str(exc))
             continue
-        yield InvoiceResult(source_file=name, invoice=invoice, issues=tuple(reconcile(invoice)))
+        check = None
+        attached = embedded_xml(pdf_bytes)
+        if attached:
+            try:
+                check = cross_check(header_totals(invoice), *attached, compare=MODEL_FIELDS)
+            except ET.ParseError:  # a broken XML attachment must not stop the batch
+                check = None
+        yield InvoiceResult(
+            source_file=name, invoice=invoice, issues=tuple(reconcile(invoice)), xml_check=check
+        )
 
 
 def line_items_frame(results: Iterable[InvoiceResult]) -> pd.DataFrame:
