@@ -35,3 +35,40 @@ class InvoiceData(BaseModel):
         description="Every tax, fee, discount or surcharge between the subtotal and the total",
     )
     total_amount_due: float = Field(description="Final amount due as printed")
+
+
+# ---- Printed totals vs embedded e-invoice XML (ZUGFeRD / Factur-X) -----------------------
+
+
+class HeaderTotals(BaseModel):
+    """Header fields as read from one source: the printed page or the embedded XML."""
+
+    invoice_id: str | None = None
+    currency: str | None = None
+    tax_basis_total: float | None = None
+    tax_total: float | None = None
+    grand_total: float | None = None
+
+
+class FieldComparison(BaseModel):
+    field: str
+    printed: str | None
+    xml: str | None
+    match: bool
+
+
+class XmlCrossCheck(BaseModel):
+    xml_attachment: str = Field(description="File name of the embedded XML")
+    type_code: str | None = Field(default=None, description="UNTDID 1001 code, e.g. 380, 381, 384")
+    xml: HeaderTotals
+    printed: HeaderTotals
+    fields: list[FieldComparison]
+    xml_totals_consistent: bool = Field(description="XML: tax basis + tax = grand total (±0.02)")
+    printed_totals_consistent: bool | None = Field(
+        description="Printed: tax basis + tax = grand total (±0.02); None if a total is missing"
+    )
+    discrepancies: list[str] = Field(description="Printed-vs-XML differences, worded for a person")
+
+    @property
+    def agrees(self) -> bool:
+        return not self.discrepancies and self.xml_totals_consistent
